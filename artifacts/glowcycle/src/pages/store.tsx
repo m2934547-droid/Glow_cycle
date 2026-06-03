@@ -1,10 +1,11 @@
-import { useState } from "react";
-import { useGetProducts, useAddToCart, getGetProductsQueryKey, getGetCartQueryKey } from "@workspace/api-client-react";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { useMemo, useState } from "react";
+import { useGetProducts, useAddToCart, useGetCart, getGetProductsQueryKey, getGetCartQueryKey } from "@workspace/api-client-react";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ShoppingBag, Plus } from "lucide-react";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { ShoppingBag, Plus, ShoppingCart, Package, ArrowRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
@@ -22,15 +23,27 @@ const CATEGORIES = [
 
 export default function Store() {
   const [selectedCategory, setSelectedCategory] = useState("all");
-  
-  const queryParams = selectedCategory === "all" ? undefined : { category: selectedCategory };
+  const [isCartOpen, setIsCartOpen] = useState(false);
+
+  const queryParams = useMemo(
+    () => (selectedCategory === "all" ? undefined : { category: selectedCategory }),
+    [selectedCategory]
+  );
   const { data: products, isLoading } = useGetProducts(queryParams, { 
     query: { queryKey: getGetProductsQueryKey(queryParams) } 
   });
-  
+  const { data: cart } = useGetCart({ query: { queryKey: getGetCartQueryKey() } });
   const addToCartMutation = useAddToCart();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+
+  const filteredProducts = useMemo(() => {
+    if (!products) return [];
+    if (selectedCategory === "all") return products;
+
+    const normalizedCategory = selectedCategory.toLowerCase();
+    return products.filter((product) => product.category.toLowerCase() === normalizedCategory);
+  }, [products, selectedCategory]);
 
   const handleAddToCart = (productId: number) => {
     addToCartMutation.mutate(
@@ -38,7 +51,8 @@ export default function Store() {
       {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getGetCartQueryKey() });
-          toast({ title: "Added to cart", description: "Item has been added to your cart." });
+          setIsCartOpen(true);
+          toast({ title: "Added to cart", description: "Your side cart has opened." });
         },
         onError: () => {
           toast({ title: "Error", description: "Could not add item to cart.", variant: "destructive" });
@@ -49,15 +63,51 @@ export default function Store() {
 
   return (
     <div className="space-y-8 max-w-6xl mx-auto pb-10">
-      <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
-        <h1 className="text-3xl md:text-4xl font-serif font-bold text-foreground flex items-center gap-3">
-          <ShoppingBag className="h-8 w-8 text-primary" />
-          Period Care Store
-        </h1>
-        <p className="text-muted-foreground mt-2 text-lg">
-          Curated wellness products for every phase of your cycle.
-        </p>
-      </motion.div>
+      <div className="relative overflow-hidden rounded-[2.25rem] border border-primary/10 bg-gradient-to-br from-background via-card/40 to-primary/5 px-6 py-8 md:px-8">
+        <motion.div
+          aria-hidden
+          className="absolute -top-10 -right-8 h-40 w-40 rounded-full bg-primary/15 blur-3xl"
+          animate={{ y: [0, -12, 0], x: [0, 10, 0] }}
+          transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
+        />
+        <motion.div
+          aria-hidden
+          className="absolute -bottom-16 -left-10 h-48 w-48 rounded-full bg-rose-200/35 blur-3xl"
+          animate={{ y: [0, 14, 0], x: [0, -10, 0] }}
+          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+        />
+        <div className="relative flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+          <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
+            <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-2 text-sm font-medium text-primary">
+              <Package className="h-4 w-4" />
+              Fresh picks for the cycle journey
+            </div>
+            <h1 className="mt-4 text-3xl md:text-5xl font-serif font-bold text-foreground flex items-center gap-3">
+              <ShoppingBag className="h-8 w-8 text-primary" />
+              Period Care Store
+            </h1>
+            <p className="text-muted-foreground mt-3 text-lg max-w-2xl">
+              Curated wellness products for every phase of your cycle, with a side cart that opens the moment you add something new.
+            </p>
+          </motion.div>
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.15 }}
+            whileHover={{ y: -3 }}
+            className="grid grid-cols-2 gap-3 md:min-w-72"
+          >
+            <div className="rounded-2xl border border-border bg-card/80 p-4 shadow-sm backdrop-blur">
+              <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Cart items</p>
+              <p className="mt-2 text-2xl font-bold text-foreground">{cart?.items?.length ?? 0}</p>
+            </div>
+            <div className="rounded-2xl border border-border bg-card/80 p-4 shadow-sm backdrop-blur">
+              <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Cart total</p>
+              <p className="mt-2 text-2xl font-bold text-primary">₹{cart?.total?.toFixed(0) ?? "0"}</p>
+            </div>
+          </motion.div>
+        </div>
+      </div>
 
       {/* Categories */}
       <motion.div 
@@ -89,7 +139,7 @@ export default function Store() {
             <Skeleton key={i} className="h-[350px] rounded-[2rem]" />
           ))}
         </div>
-      ) : products?.length === 0 ? (
+      ) : filteredProducts.length === 0 ? (
         <div className="text-center py-20 bg-card rounded-[2rem] border border-border/50">
           <ShoppingBag className="mx-auto h-12 w-12 text-muted-foreground/30 mb-4" />
           <h3 className="text-xl font-serif font-medium text-foreground">No products found</h3>
@@ -97,7 +147,7 @@ export default function Store() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {products?.map((product, i) => (
+          {filteredProducts.map((product, i) => (
             <motion.div 
               key={product.id}
               initial={{ opacity: 0, scale: 0.95 }}
@@ -160,6 +210,61 @@ export default function Store() {
           ))}
         </div>
       )}
+
+      <Sheet open={isCartOpen} onOpenChange={setIsCartOpen}>
+        <SheetContent side="right" className="w-full sm:max-w-md p-0">
+          <div className="h-full flex flex-col">
+            <SheetHeader className="border-b border-border px-6 py-5 text-left">
+              <SheetTitle className="flex items-center gap-2 font-serif text-2xl">
+                <ShoppingCart className="h-5 w-5 text-primary" />
+                Your Side Cart
+              </SheetTitle>
+              <SheetDescription>
+                Review what you added before heading to checkout.
+              </SheetDescription>
+            </SheetHeader>
+
+            <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+              {cart?.items?.length ? (
+                cart.items.map((item) => (
+                  <div key={item.id} className="flex items-center gap-3 rounded-2xl border bg-card p-3">
+                    <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-muted">
+                      {item.product.imageUrl ? (
+                        <img src={item.product.imageUrl} alt={item.product.name} className="h-full w-full object-cover" />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center">
+                          <ShoppingBag className="h-6 w-6 text-muted-foreground/40" />
+                        </div>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium text-foreground">{item.product.name}</p>
+                      <p className="text-sm text-muted-foreground">Qty {item.quantity}</p>
+                      <p className="text-sm font-semibold text-primary">₹{(item.product.price * item.quantity).toFixed(0)}</p>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="flex h-60 flex-col items-center justify-center text-center text-muted-foreground">
+                  <Package className="h-10 w-10 text-primary/25" />
+                  <p className="mt-3 font-medium text-foreground">Your cart is empty</p>
+                  <p className="text-sm">Add a product to see it here.</p>
+                </div>
+              )}
+            </div>
+
+            <div className="border-t border-border p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">Total</span>
+                <span className="text-lg font-bold text-primary">₹{cart?.total?.toFixed(0) ?? "0"}</span>
+              </div>
+              <Button className="w-full rounded-xl h-12 gap-2" onClick={() => setIsCartOpen(false)}>
+                Continue Shopping <ArrowRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

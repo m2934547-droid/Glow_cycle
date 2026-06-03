@@ -5,6 +5,7 @@ import { Droplet, Heart, Activity, ShoppingBag, X, CheckCircle2 } from "lucide-r
 import { motion, AnimatePresence } from "framer-motion";
 
 const BURGUNDY = "#800020";
+const heroPills = ["Track your cycle", "Shop essentials", "Feel supported"];
 
 const featureCards = [
   {
@@ -66,17 +67,33 @@ export default function Home() {
   const toggle = (id: string) => setActiveCard((prev) => (prev === id ? null : id));
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[calc(100vh-8rem)]">
-      <div className="max-w-3xl text-center space-y-8">
+    <div className="relative flex flex-col items-center justify-center min-h-[calc(100vh-8rem)] overflow-hidden py-10">
+      <motion.div
+        aria-hidden
+        className="absolute -top-24 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full bg-primary/10 blur-3xl"
+        animate={{ scale: [1, 1.08, 1], opacity: [0.35, 0.6, 0.35] }}
+        transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
+      />
+      <motion.div
+        aria-hidden
+        className="absolute bottom-0 right-0 h-72 w-72 translate-x-1/3 rounded-full bg-rose-200/30 blur-3xl"
+        animate={{ y: [0, -18, 0], x: [0, -12, 0] }}
+        transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
+      />
+      <div className="relative max-w-3xl text-center space-y-8 px-4">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
           className="space-y-6"
         >
-          <div className="inline-flex items-center justify-center p-3 bg-primary/10 rounded-full mb-4">
+          <motion.div
+            className="inline-flex items-center justify-center p-3 bg-primary/10 rounded-full mb-4"
+            animate={{ y: [0, -6, 0], rotate: [0, 2, 0] }}
+            transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+          >
             <Droplet className="h-10 w-10 text-primary" />
-          </div>
+          </motion.div>
           <h1 className="text-5xl md:text-7xl font-serif font-bold text-foreground leading-tight">
             Your gentle <br />
             <span className="text-primary relative whitespace-nowrap">cycle companion</span>
@@ -84,6 +101,25 @@ export default function Home() {
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
             GlowCycle helps you understand your body, track your phases, and nurture your wellness — all in one soft, empowering space.
           </p>
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.15 }}
+            className="flex flex-wrap items-center justify-center gap-3 pt-2"
+          >
+            {heroPills.map((pill, index) => (
+              <motion.span
+                key={pill}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, delay: 0.2 + index * 0.08 }}
+                whileHover={{ y: -3, scale: 1.03 }}
+                className="rounded-full border border-primary/15 bg-card/80 px-4 py-2 text-sm font-medium text-foreground shadow-sm backdrop-blur"
+              >
+                {pill}
+              </motion.span>
+            ))}
+          </motion.div>
         </motion.div>
 
         <motion.div
@@ -120,6 +156,7 @@ export default function Home() {
               key={card.id}
               layout
               onClick={() => toggle(card.id)}
+              whileHover={{ y: -8, scale: 1.02 }}
               animate={{
                 scale: isActive ? 1.04 : 1,
                 boxShadow: isActive

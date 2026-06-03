@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { db, ensureDatabaseReady, productsTable, usersTable } from "@workspace/db";
+import { db, ensureDatabaseReady, productsTable, usersTable, consultantsTable } from "@workspace/db";
 import { logger } from "./logger";
 import { hashPassword } from "./password";
 
@@ -22,6 +22,12 @@ const defaultProducts: Array<{
   { name: "Microwave Heat Pack", description: "Lavender infused reusable heat pack.", price: 349, category: "Heating Pads", imageUrl: "https://images.unsplash.com/photo-1631549916768-4119b2e5f926?auto=format&fit=crop&w=800&q=80" },
   { name: "Self-Care Comfort Kit", description: "Includes tea, eye mask, and soothing balm.", price: 499, category: "Comfort Kits", imageUrl: "https://images.unsplash.com/photo-1519823551278-64ac92734fb1?auto=format&fit=crop&w=800&q=80" },
   { name: "Period Emergency Pouch", description: "Portable pouch with pads, wipes, and disposal bags.", price: 279, category: "Comfort Kits", imageUrl: "https://images.unsplash.com/photo-1543165796-5426273eaab3?auto=format&fit=crop&w=800&q=80" },
+];
+
+const defaultConsultants = [
+  { name: "Dr. Priya Sharma", designation: "Gynecologist", phone: "+91 98765 43210", consultancyFee: 500, medicineFee: 250 },
+  { name: "Dr. Asha Mehta", designation: "Women's Health Specialist", phone: "+91 98111 22334", consultancyFee: 650, medicineFee: 300 },
+  { name: "Dr. Nandini Rao", designation: "Clinical Nutritionist", phone: "+91 97654 11223", consultancyFee: 450, medicineFee: 200 },
 ];
 
 export async function bootstrapAppData(): Promise<void> {
@@ -75,5 +81,11 @@ export async function bootstrapAppData(): Promise<void> {
       })),
     );
     logger.info({ count: defaultProducts.length }, "Seeded default store products");
+  }
+
+  const consultants = await db.select().from(consultantsTable).limit(1);
+  if (consultants.length === 0) {
+    await db.insert(consultantsTable).values(defaultConsultants);
+    logger.info({ count: defaultConsultants.length }, "Seeded default consultants");
   }
 }

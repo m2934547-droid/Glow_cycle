@@ -1,10 +1,51 @@
 import { Link, useLocation } from "wouter";
 import { useGetMe, useLogout, useGetCart, getGetCartQueryKey } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
-import { Droplet, Calendar as CalendarIcon, HeartPulse, ShoppingBag, User, LogOut, LayoutDashboard, Users as UsersIcon, Package, Stethoscope, ClipboardList } from "lucide-react";
+import { Droplet, Calendar as CalendarIcon, HeartPulse, ShoppingBag, User, LogOut, LayoutDashboard, Users as UsersIcon, Package, Stethoscope, ClipboardList, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useQueryClient } from "@tanstack/react-query";
 import { Footer } from "@/components/footer";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+
+function AccountMenu({
+  onAccountDetails,
+  onLogout,
+  mobile = false,
+}: {
+  onAccountDetails: () => void;
+  onLogout: () => void;
+  mobile?: boolean;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant={mobile ? "ghost" : "outline"}
+          className={cn(
+            "rounded-full gap-2 shrink-0",
+            mobile ? "h-9 w-9 px-0" : "h-10 px-4"
+          )}
+        >
+          <User className="h-4 w-4" />
+          {!mobile && <span className="hidden xl:inline">Account</span>}
+          {!mobile && <ChevronDown className="h-4 w-4 opacity-70" />}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuLabel>Account</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={onAccountDetails}>
+          <User className="h-4 w-4" />
+          Account Details
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={onLogout} className="text-destructive focus:text-destructive">
+          <LogOut className="h-4 w-4" />
+          Logout
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location, setLocation] = useLocation();
@@ -20,6 +61,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
         setLocation("/");
       },
     });
+  };
+
+  const handleAccountDetails = () => {
+    setLocation("/profile");
   };
 
   const userNavItems = [
@@ -93,9 +138,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   </Link>
                 )}
 
-                <Button variant="ghost" size="icon" onClick={handleLogout} className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0">
-                  <LogOut className="h-5 w-5" />
-                </Button>
+                <AccountMenu onAccountDetails={handleAccountDetails} onLogout={handleLogout} />
               </>
             ) : (
               <div className="flex items-center gap-3 sm:gap-4">
@@ -123,9 +166,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     )}
                   </Link>
                 )}
-                <Button variant="ghost" size="icon" onClick={handleLogout} className="text-muted-foreground hover:text-destructive hover:bg-destructive/10">
-                  <LogOut className="h-5 w-5" />
-                </Button>
+                <AccountMenu mobile onAccountDetails={handleAccountDetails} onLogout={handleLogout} />
               </>
             ) : (
               <>

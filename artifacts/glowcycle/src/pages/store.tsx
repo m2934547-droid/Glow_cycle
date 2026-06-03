@@ -21,16 +21,30 @@ const CATEGORIES = [
   { label: "Comfort Kits", value: "comfort-kits" },
 ];
 
+const CATEGORY_ALIASES: Record<string, string[]> = {
+  pads: ["pads", "sanitarypads", "sanitary pad", "sanitary pads"],
+  tampons: ["tampons"],
+  "menstrual-cups": ["menstrualcups", "menstrual cup", "menstrual cups", "cups"],
+  "pain-relief": ["painrelief", "pain relief"],
+  "heating-pads": ["heatingpads", "heating pad", "heating pads"],
+  "comfort-kits": ["comfortkits", "comfort kit", "comfort kits"],
+};
+
+const normalizeCategory = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "");
+
+const matchesCategory = (productCategory: string, selectedCategory: string) => {
+  if (selectedCategory === "all") return true;
+  const normalizedProduct = normalizeCategory(productCategory);
+  const aliases = CATEGORY_ALIASES[selectedCategory] ?? [selectedCategory];
+  return aliases.some((alias) => normalizedProduct === normalizeCategory(alias));
+};
+
 export default function Store() {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [isCartOpen, setIsCartOpen] = useState(false);
 
-  const queryParams = useMemo(
-    () => (selectedCategory === "all" ? undefined : { category: selectedCategory }),
-    [selectedCategory]
-  );
-  const { data: products, isLoading } = useGetProducts(queryParams, { 
-    query: { queryKey: getGetProductsQueryKey(queryParams) } 
+  const { data: products, isLoading } = useGetProducts(undefined, { 
+    query: { queryKey: getGetProductsQueryKey() } 
   });
   const { data: cart } = useGetCart({ query: { queryKey: getGetCartQueryKey() } });
   const addToCartMutation = useAddToCart();
@@ -39,10 +53,7 @@ export default function Store() {
 
   const filteredProducts = useMemo(() => {
     if (!products) return [];
-    if (selectedCategory === "all") return products;
-
-    const normalizedCategory = selectedCategory.toLowerCase();
-    return products.filter((product) => product.category.toLowerCase() === normalizedCategory);
+    return products.filter((product) => matchesCategory(product.category, selectedCategory));
   }, [products, selectedCategory]);
 
   const handleAddToCart = (productId: number) => {
